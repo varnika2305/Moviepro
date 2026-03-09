@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}Book {{ movie.title }} - Movie Magic{% endblock %}
+
+{% block content %}
+<div class="booking-container">
+  <div class="booking-header">
+    <div class="movie-poster-small">
+      <img 
+        src="{{ movie.image }}" 
+        alt="{{ movie.title }}"
+        onerror="this.src='https://via.placeholder.com/200x300?text=No+Image'"
+      >
+    </div>
+    
+    <div class="movie-summary">
+      <h1>{{ movie.title }}</h1>
+      <div class="movie-details-booking">
+        <p><strong>Genre:</strong> {{ movie.genre }}</p>
+        <p><strong>Duration:</strong> {{ movie.duration }}</p>
+        <p><strong>Language:</strong> {{ movie.language }}</p>
+        <p><strong>Rating:</strong> ⭐ {{ movie.rating }}</p>
+      </div>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('booking') }}">
+    <!-- Movie Title (Hidden) -->
+    <input type="hidden" name="movie_title" value="{{ movie.title }}">
+    <input type="hidden" name="selected_seat_ids" value="">
+
+    <!-- Location Selection -->
+    <div class="booking-section">
+      <h3>📍 Select Location</h3>
+      
+      <div class="form-group">
+        <label for="district">District:</label>
+        <select name="district" id="district" required>
+          <option value="">-- Choose District --</option>
+          {% for d in districts %}
+            <option value="{{ d }}">{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="theater">Theater:</label>
+        <select name="theater" id="theater" required>
+          <option value="">-- Select Theater --</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Show Time Selection -->
+    <div class="booking-section">
+      <h3>🕐 Select Show Time</h3>
+      <div id="show-times" class="show-times-grid"></div>
+    </div>
+
+    <!-- Seat Selection -->
+    <div class="booking-section">
+      <h3>💺 Select Seats</h3>
+      <div class="seat-legend">
+        <div><span class="seat" style="background: rgba(0, 212, 255, 0.2);"></span> <span>Available</span></div>
+        <div><span class="seat selected" style="background: var(--primary-color); color: var(--dark-bg);"></span> <span>Selected</span></div>
+        <div><span class="seat booked" style="background: var(--text-muted); cursor: not-allowed;"></span> <span>Booked</span></div>
+      </div>
+      <p class="seat-info" style="margin: 1rem 0; color: var(--primary-color);">Select your seats below (Total Rows: 6, Columns: 10)</p>
+      <p class="selected-seat-preview">
+        Selected Seat Numbers: <span id="selected-seat-list">None</span>
+      </p>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <!-- Seat Type & Quantity -->
+    <div class="booking-section">
+      <h3>🎫 Ticket Details</h3>
+      
+      <div class="form-group">
+        <label for="seat_type">Seat Type:</label>
+        <select name="seat_type" id="seat_type" required>
+          <option value="standard">Standard - ₹150</option>
+          <option value="premium">Premium - ₹250</option>
+          <option value="recliner">Recliner - ₹350</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="num-seats">Number of Seats:</label>
+        <input 
+          type="number" 
+          id="num-seats" 
+          name="seats" 
+          value="0" 
+          min="1" 
+          max="10" 
+          readonly
+          required
+        >
+      </div>
+    </div>
+
+    <!-- Price Breakdown -->
+    <div class="price-box">
+      <div class="price-row">
+        <span>Seat Type:</span>
+        <span id="seat-type-display">Standard</span>
+      </div>
+      <div class="price-row">
+        <span>Per Seat:</span>
+        <span id="price-per-seat">₹150</span>
+      </div>
+      <div class="price-row">
+        <span>Number of Seats:</span>
+        <span id="selected-seats-count">0</span>
+      </div>
+      <div class="price-row">
+        <span>Total Amount:</span>
+        <span class="total-price">₹0</span>
+      </div>
+    </div>
+
+    <!-- Booking Button -->
+    <button type="submit" class="btn btn-primary">
+      <i class="fas fa-check"></i> Confirm Booking
+    </button>
+  </form>
+</div>
+
+<style>
+  .booking-container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .booking-header {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 12px;
+    padding: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .movie-poster-small {
+    width: 150px;
+    height: 220px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid var(--primary-color);
+    flex-shrink: 0;
+  }
+
+  .movie-poster-small img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .movie-summary {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .movie-summary h1 {
+    margin-top: 0;
+  }
+
+  .movie-details-booking {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .movie-details-booking p {
+    margin: 0.5rem 0;
+    font-size: 0.95rem;
+  }
+
+  .show-times-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 1rem;
+  }
+
+  .seat-legend {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .seat-legend > div {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .seat-legend .seat {
+    width: 25px;
+    height: 25px;
+    border-radius: 3px;
+    border: 1px solid var(--primary-color);
+  }
+
+  .seat-info {
+    text-align: center;
+  }
+
+  .selected-seat-preview {
+    margin: 0 0 1rem 0;
+    text-align: center;
+    color: var(--text-light);
+    font-size: 0.95rem;
+  }
+
+  #selected-seat-list {
+    color: var(--success);
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  button[type="submit"] {
+    width: 100%;
+    padding: 1rem;
+    font-size: 1.1rem;
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 768px) {
+    .booking-header {
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .movie-details-booking {
+      grid-template-columns: 1fr;
+    }
+
+    .show-times-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .booking-section {
+      padding: 1.5rem;
+    }
+  }
+</style>
+
+<script>
+  let selectedSeats = [];  // Track selected seats
+
+  // Generate seat grid (6 rows x 10 columns)
+  function generateSeats() {
+    const seatsGrid = document.getElementById('seats-grid');
+    const rows = 6;
+    const cols = 10;
+    const bookedSeats = []; // You can add booked seat IDs here like ['A1', 'A2', 'B5']
+
+    for (let row = 0; row < rows; row++) {
+      const rowLetter = String.fromCharCode(65 + row); // A, B, C, D, E, F
+      
+      for (let col = 1; col <= cols; col++) {
+        const seatId = rowLetter + col;
+        const seatDiv = document.createElement('div');
+        seatDiv.className = 'seat';
+        seatDiv.textContent = seatId;
+        seatDiv.setAttribute('data-seat-id', seatId);
+        
+        // Mark as booked if applicable
+        if (bookedSeats.includes(seatId)) {
+          seatDiv.classList.add('booked');
+        }
+        
+        seatsGrid.appendChild(seatDiv);
+      }
+    }
+  }
+
+  // Initialize seats on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    generateSeats();
+    updatePrice();  // Initialize price display
+
+    const bookingForm = document.querySelector('.booking-container form');
+    const seatIdsInput = document.querySelector('input[name="selected_seat_ids"]');
+
+    if (seatIdsInput) {
+      seatIdsInput.value = '';
+    }
+
+    if (bookingForm) {
+      bookingForm.addEventListener('submit', function(e) {
+        const selectedSeatsArray = Array.from(document.querySelectorAll('#seats-grid .seat.selected'))
+          .map(seat => seat.getAttribute('data-seat-id'));
+
+        if (selectedSeatsArray.length === 0) {
+          e.preventDefault();
+          alert('Please select at least one seat to continue.');
+          return;
+        }
+
+        if (seatIdsInput) {
+          seatIdsInput.value = selectedSeatsArray.join(',');
+        }
+
+        document.getElementById('num-seats').value = selectedSeatsArray.length;
+      });
+    }
+  });
+
+  // Update seat type display
+  document.getElementById('seat_type').addEventListener('change', function() {
+    const types = {
+      'standard': { name: 'Standard', price: '₹150' },
+      'premium': { name: 'Premium', price: '₹250' },
+      'recliner': { name: 'Recliner', price: '₹350' }
+    };
+    const selected = types[this.value];
+    document.getElementById('seat-type-display').textContent = selected.name;
+    document.getElementById('price-per-seat').textContent = selected.price;
+    updatePrice();
+  });
+
+  // Handle seat click selection
+  document.addEventListener('click', function(e) {
+    if (
+      e.target.classList.contains('seat') &&
+      e.target.hasAttribute('data-seat-id') &&
+      e.target.closest('#seats-grid') &&
+      !e.target.classList.contains('booked')
+    ) {
+      e.target.classList.toggle('selected');
+      
+      // Count selected seats
+      const numSelected = document.querySelectorAll('#seats-grid .seat.selected').length;
+      document.getElementById('num-seats').value = numSelected;
+      document.getElementById('selected-seats-count').textContent = numSelected;
+      
+      // Collect selected seat IDs
+      const selectedSeatsArray = Array.from(document.querySelectorAll('#seats-grid .seat.selected'))
+        .map(seat => seat.getAttribute('data-seat-id'));
+
+      selectedSeats = selectedSeatsArray;
+
+      const selectedSeatList = document.getElementById('selected-seat-list');
+      if (selectedSeatList) {
+        selectedSeatList.textContent = selectedSeatsArray.length ? selectedSeatsArray.join(', ') : 'None';
+      }
+      
+      // Store selected seats in hidden input sent to backend.
+      const seatsInput = document.querySelector('input[name="selected_seat_ids"]');
+      if (seatsInput) {
+        seatsInput.value = selectedSeatsArray.join(',');
+      }
+      
+      updatePrice();
+    }
+  });
+
+  function updatePrice() {
+    const prices = { 'standard': 150, 'premium': 250, 'recliner': 350 };
+    const seatType = document.getElementById('seat_type').value;
+    const seats = parseInt(document.getElementById('num-seats').value) || 0;
+    const total = prices[seatType] * seats;
+    document.querySelector('.total-price').textContent = `₹${total}`;
+  }
+</script>
+{% endblock %}

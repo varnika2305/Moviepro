@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Movie Magic - Online Booking{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/payment-profile.css') }}">
+</head>
+<body>
+  <!-- Navigation Header -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="{{ url_for('movies') }}" class="logo">
+        <i class="fas fa-film"></i>
+        <span>Movie Magic</span>
+      </a>
+      
+      <!-- Desktop Navigation -->
+      {% if session.get('user') %}
+        <nav class="nav-menu desktop-menu">
+          <a href="{{ url_for('movies') }}" class="nav-link" title="Browse & Book Movies">
+            <i class="fas fa-ticket-alt"></i> Movies
+          </a>
+          <a href="{{ url_for('profile') }}" class="nav-link" title="Your Profile & Bookings">
+            <i class="fas fa-user-circle"></i> Profile
+          </a>
+        </nav>
+        <div class="auth-right desktop-menu">
+          <button class="notification-btn" id="notification-toggle" title="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-badge">3</span>
+          </button>
+          <button class="theme-toggle" id="theme-toggle-btn" title="Toggle Theme">
+            <i class="fas fa-sun"></i>
+            <i class="fas fa-moon"></i>
+          </button>
+          <span class="user-name">Hi, {{ session.get('name', 'User') }}!</span>
+          <a href="{{ url_for('logout') }}" class="nav-link logout-btn" title="Logout">
+            <i class="fas fa-sign-out-alt"></i> Logout
+          </a>
+        </div>
+      {% else %}
+        <nav class="nav-menu desktop-menu">
+          <a href="{{ url_for('login') }}" class="nav-link" title="Sign In to your Account">
+            <i class="fas fa-sign-in-alt"></i> Login
+          </a>
+          <a href="{{ url_for('signup') }}" class="nav-link" title="Create a New Account">
+            <i class="fas fa-user-plus"></i> Sign Up
+        </nav>
+        <div class="auth-right desktop-menu">
+          <button class="notification-btn" id="notification-toggle-guest" title="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-badge">1</span>
+          </button>
+          <button class="theme-toggle" id="theme-toggle-btn-guest" title="Toggle Theme">
+            <i class="fas fa-sun"></i>
+            <i class="fas fa-moon"></i>
+          </button>
+        </div>
+      {% endif %}
+
+      <!-- Mobile Controls Wrapper (Hamburger, Notification, User Avatar) -->
+      <div class="mobile-controls">
+        <!-- Mobile Notification Button -->
+        {% if session.get('user') %}
+          <button class="notification-btn mobile-notification-btn" id="mobile-notification-toggle" title="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-badge">3</span>
+          </button>
+        {% else %}
+          <button class="notification-btn mobile-notification-btn" id="mobile-notification-toggle-guest" title="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-badge">1</span>
+          </button>
+        {% endif %}
+
+        <!-- User Avatar Dropdown (Mobile) -->
+        {% if session.get('user') %}
+        <div class="user-avatar-container">
+          <button class="user-avatar-btn" id="user-avatar-toggle" title="User Menu">
+            <span class="avatar-letter">{{ session.get('name', 'U')[0].upper() }}</span>
+          </button>
+          <div class="user-avatar-dropdown" id="user-avatar-dropdown">
+            <div class="avatar-dropdown-header">
+              <div class="avatar-circle">{{ session.get('name', 'U')[0].upper() }}</div>
+              <span class="avatar-username">{{ session.get('name', 'User') }}</span>
+            </div>
+            <div class="avatar-dropdown-divider"></div>
+            <a href="{{ url_for('logout') }}" class="avatar-dropdown-item logout-item">
+              <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Mobile Hamburger Menu -->
+        <button class="hamburger-menu" id="hamburger-toggle">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+
+      <!-- Notification Dropdown Panel -->
+      <div class="notification-panel" id="notification-panel">
+        <div class="notification-header">
+          <h3>Notifications</h3>
+          <button class="clear-all-btn" onclick="clearAllNotifications()">Clear All</button>
+        </div>
+        <div class="notification-list" id="notification-list">
+          {% if session.get('user') %}
+          <!-- User Notifications -->
+          <div class="notification-item" data-type="booking">
+            <div class="notification-icon booking-icon">
+              <i class="fas fa-ticket-alt"></i>
+            </div>
+            <div class="notification-content">
+              <div class="notification-title">🎫 Booking Confirmed!</div>
+              <p class="notification-message">Your booking for "Avatar: The Way of Water" has been confirmed.</p>
+              <span class="notification-time">2 hours ago</span>
+            </div>
+            <button class="dismiss-btn" onclick="dismissNotification(this)">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          
+          <div class="notification-item" data-type="offer">
+            <div class="notification-icon offer-icon">
+              <i class="fas fa-tag"></i>
+            </div>
+            <div class="notification-content">
+              <div class="notification-title">💰 Special Offer!</div>
+              <p class="notification-message">Get 20% off on weekend bookings. Limited time offer!</p>
+              <span class="notification-time">5 hours ago</span>
+            </div>
+            <button class="dismiss-btn" onclick="dismissNotification(this)">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          
+          <div class="notification-item" data-type="new">
+            <div class="notification-icon new-icon">
+              <i class="fas fa-star"></i>
+            </div>
+            <div class="notification-content">
+              <div class="notification-title">⭐ New Release!</div>
+              <p class="notification-message">"Dune: Part Two" is now showing. Book your tickets now!</p>
+              <span class="notification-time">1 day ago</span>
+            </div>
+            <button class="dismiss-btn" onclick="dismissNotification(this)">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          {% else %}
+          <!-- Guest Notifications -->
+          <div class="notification-item" data-type="info">
+            <div class="notification-icon info-icon">
+              <i class="fas fa-info-circle"></i>
+            </div>
+            <div class="notification-content">
+              <div class="notification-title">👋 Welcome to Movie Magic!</div>
+              <p class="notification-message">Sign up now to get exclusive deals and track your bookings.</p>
+              <span class="notification-time">Just now</span>
+            </div>
+            <button class="dismiss-btn" onclick="dismissNotification(this)">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          {% endif %}
+        </div>
+        
+        <div class="notification-footer">
+          <a href="#" class="view-all-link">View All Notifications</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Menu Dropdown -->
+    <div class="mobile-menu" id="mobile-menu">
+      {% if session.get('user') %}
+        <button class="mobile-notification-btn" id="mobile-notification-toggle">
+          <i class="fas fa-bell"></i>
+          <span>Notifications</span>
+          <span class="notification-badge">3</span>
+        </button>
+        <div class="mobile-menu-divider"></div>
+        <a href="{{ url_for('movies') }}" class="mobile-menu-item">🎬 Movies</a>
+        <a href="{{ url_for('profile') }}" class="mobile-menu-item">👤 Profile</a>
+        <div class="mobile-menu-divider"></div>
+        <button class="theme-toggle mobile-theme-toggle" title="Toggle Theme">
+          <i class="fas fa-sun"></i>
+          <i class="fas fa-moon"></i>
+          <span class="theme-text">Toggle Theme</span>
+        </button>
+        <div class="mobile-menu-divider"></div>
+        <div class="mobile-user-info">
+          <span class="mobile-user-name">{{ session.get('name', 'User') }}</span>
+        </div>
+        <a href="{{ url_for('logout') }}" class="mobile-menu-item logout-item">🚪 Logout</a>
+      {% else %}
+        <button class="mobile-notification-btn" id="mobile-notification-toggle-guest">
+          <i class="fas fa-bell"></i>
+          <span>Notifications</span>
+          <span class="notification-badge">1</span>
+        </button>
+        <div class="mobile-menu-divider"></div>
+        <a href="{{ url_for('login') }}" class="mobile-menu-item">🔐 Login</a>
+        <a href="{{ url_for('signup') }}" class="mobile-menu-item">📝 Sign Up</a>
+        <div class="mobile-menu-divider"></div>
+        <button class="theme-toggle mobile-theme-toggle" title="Toggle Theme">
+          <i class="fas fa-sun"></i>
+          <i class="fas fa-moon"></i>
+          <span class="theme-text">Toggle Theme</span>
+        </button>
+      {% endif %}
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+          <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }}"></i>
+          {{ message }}
+          <button class="close-btn" onclick="this.parentElement.style.display='none';">&times;</button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Main Content -->
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-section">
+        <h3>Movie Magic</h3>
+        <p>Your gateway to cinematic experiences!</p>
+      </div>
+      <div class="footer-section">
+        <h4>Quick Links</h4>
+        <ul>
+          {% if session.get('user') %}
+            <li><a href="{{ url_for('movies') }}">Browse Movies</a></li>
+            <li><a href="{{ url_for('profile') }}">My Bookings</a></li>
+          {% else %}
+            <li><a href="{{ url_for('login') }}">Login</a></li>
+            <li><a href="{{ url_for('signup') }}">Sign Up</a></li>
+          {% endif %}
+        </ul>
+      </div>
+      <div class="footer-section">
+        <h4>Contact</h4>
+        <p>📧 moviemagic9221@gmail.com<br>📱 +919345443307</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 Movie Magic. All rights reserved.</p>
+      <div class="footer-legal-links">
+        <a href="#">Privacy Policy</a>
+        <span class="footer-separator">|</span>
+        <a href="#">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

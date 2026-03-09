@@ -1,0 +1,504 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }} - Movie Magic{% endblock %}
+
+{% block content %}
+<div class="movie-detail-container">
+  <!-- Movie Hero Section -->
+  <div class="movie-hero">
+    <div class="movie-backdrop">
+      <img 
+        src="{{ movie.image }}" 
+        alt="{{ movie.title }}"
+        onerror="this.src='https://via.placeholder.com/800x400?text=No+Image'"
+      >
+      <div class="backdrop-gradient"></div>
+    </div>
+
+    <div class="movie-hero-content">
+      <div class="movie-poster-large">
+        <img 
+          src="{{ movie.image }}" 
+          alt="{{ movie.title }}"
+          onerror="this.src='https://via.placeholder.com/250x350?text=No+Image'"
+        >
+      </div>
+
+      <div class="movie-hero-info">
+        <h1>{{ movie.title }}</h1>
+        <div class="movie-meta-info">
+          <span class="badge">{{ movie.year }}</span>
+          <span class="badge">{{ movie.genre }}</span>
+          <span class="badge rating">⭐ {{ movie.rating }}</span>
+        </div>
+
+        <div class="movie-specs">
+          <div class="spec">
+            <strong>Duration:</strong> {{ movie.duration }}
+          </div>
+          <div class="spec">
+            <strong>Language:</strong> {{ movie.language }}
+          </div>
+          <div class="spec">
+            <strong>Release Year:</strong> {{ movie.year }}
+          </div>
+        </div>
+
+        <p class="movie-synopsis">{{ movie.description }}</p>
+
+        <div class="action-buttons">
+          <a href="{{ url_for('booking_page', movie_title=movie.title) }}" class="btn btn-primary">
+            <i class="fas fa-ticket-alt"></i> Book Tickets
+          </a>
+          <button class="btn btn-outlined" onclick="document.getElementById('reviews').scrollIntoView({behavior: 'smooth'});">
+            <i class="fas fa-comment"></i> Read Reviews
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Showtimes Section -->
+  <div class="movie-section">
+    <h2>🕐 Available Show Times</h2>
+    <div class="showtimes-grid">
+      {% for time in movie.showTimes %}
+        <div class="showtime-card">
+          <span class="time">{{ time }}</span>
+          <a href="{{ url_for('booking_page', movie_title=movie.title) }}" class="btn btn-small">Book</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Reviews Section -->
+  <div id="reviews" class="movie-section">
+    <h2>📝 Reviews & Ratings</h2>
+
+    <!-- Overall Rating -->
+    <div class="rating-summary">
+      <div class="rating-circle">
+        <span class="rating-number">{{ avg_rating|round(1) }}</span>
+        <span class="rating-label">/ 10</span>
+      </div>
+      <div class="rating-stars">
+        {% set stars = (avg_rating / 2)|int %}
+        {% for i in range(5) %}
+          {% if i < stars %}
+            <i class="fas fa-star"></i>
+          {% else %}
+            <i class="far fa-star"></i>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="review-count">
+        Based on {{ reviews|length }} reviews
+      </div>
+    </div>
+
+    <!-- Add Review Form -->
+    <div class="review-form-section">
+      <h3>Share Your Opinion</h3>
+      <form method="POST" action="{{ url_for('add_review', movie_title=movie.title) }}" class="review-form">
+        <div class="form-group">
+          <label for="rating">Your Rating (1-10):</label>
+          <select name="rating" id="rating" required>
+            <option value="">Select Rating</option>
+            {% for i in range(1, 11) %}
+              <option value="{{ i }}">{{ i }} - {% if i <= 3 %}Poor{% elif i <= 5 %}Average{% elif i <= 7 %}Good{% else %}Excellent{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="comment">Your Review:</label>
+          <textarea 
+            name="comment" 
+            id="comment" 
+            rows="4" 
+            placeholder="Share your thoughts about this movie..."
+            required
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-paper-plane"></i> Submit Review
+        </button>
+      </form>
+    </div>
+
+    <!-- Reviews List -->
+    <div class="reviews-list">
+      {% if reviews %}
+        {% for review in reviews %}
+          <div class="review-card">
+            <div class="review-header">
+              <div class="reviewer-info">
+                <div class="reviewer-avatar">{{ review.user_name[0]|upper }}</div>
+                <div>
+                  <strong>{{ review.user_name }}</strong>
+                  <p class="review-date">
+                    {% if review.get('created_at') %}
+                      {{ review.created_at.strftime('%d %b %Y') }}
+                    {% else %}
+                      Recently
+                    {% endif %}
+                  </p>
+                </div>
+              </div>
+              <div class="review-rating">
+                {% for i in range(review.rating) %}
+                  <i class="fas fa-star"></i>
+                {% endfor %}
+                <span class="rating-text">{{ review.rating }}/10</span>
+              </div>
+            </div>
+            <p class="review-comment">{{ review.comment }}</p>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="no-reviews">
+          <p>No reviews yet. Be the first to share your thoughts!</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+  .movie-detail-container {
+    position: relative;
+  }
+
+  .movie-hero {
+    position: relative;
+    margin-bottom: 3rem;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .movie-backdrop {
+    position: relative;
+    height: 400px;
+    overflow: hidden;
+  }
+
+  .movie-backdrop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .backdrop-gradient {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, transparent, var(--dark-bg));
+  }
+
+  .movie-hero-content {
+    display: flex;
+    gap: 2rem;
+    padding: 2rem;
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 15px;
+    margin-top: -100px;
+    position: relative;
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+
+  .movie-poster-large {
+    width: 200px;
+    height: 300px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid var(--primary-color);
+    box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
+  }
+
+  .movie-poster-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .movie-hero-info {
+    flex: 1;
+    min-width: 300px;
+  }
+
+  .movie-hero-info h1 {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .movie-meta-info {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    background: rgba(0, 212, 255, 0.2);
+    border: 1px solid var(--primary-color);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    color: var(--primary-color);
+  }
+
+  .badge.rating {
+    background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 212, 255, 0.2));
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .movie-specs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .spec {
+    padding: 1rem;
+    background: rgba(0, 212, 255, 0.1);
+    border-radius: 8px;
+    border-left: 3px solid var(--primary-color);
+  }
+
+  .spec strong {
+    color: var(--primary-color);
+  }
+
+  .movie-synopsis {
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: var(--text-light);
+    margin-bottom: 1.5rem;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .action-buttons .btn {
+    flex: 1;
+    min-width: 150px;
+  }
+
+  .movie-section {
+    margin-bottom: 3rem;
+  }
+
+  .showtimes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .showtime-card {
+    background: var(--glass-bg);
+    border: 2px solid rgba(0, 212, 255, 0.3);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+
+  .showtime-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-5px);
+  }
+
+  .time {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+  }
+
+  .btn-small {
+    padding: 0.5rem 1rem;
+    width: 100%;
+  }
+
+  .rating-summary {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(131, 56, 236, 0.15));
+    padding: 2rem;
+    border-radius: 15px;
+    margin-bottom: 2rem;
+    border: 1px solid rgba(0, 212, 255, 0.2);
+  }
+
+  .rating-circle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color), var(--tertiary-color));
+    flex-shrink: 0;
+  }
+
+  .rating-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--dark-bg);
+  }
+
+  .rating-label {
+    font-size: 1rem;
+    color: rgba(0, 0, 0, 0.7);
+  }
+
+  .rating-stars {
+    font-size: 2rem;
+    color: var(--warning);
+  }
+
+  .rating-stars i {
+    margin-right: 0.3rem;
+  }
+
+  .review-count {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .review-form-section {
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .reviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .review-card {
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+  }
+
+  .review-card:hover {
+    border-color: var(--primary-color);
+  }
+
+  .review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    gap: 1rem;
+  }
+
+  .reviewer-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .reviewer-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--dark-bg);
+  }
+
+  .review-date {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0.3rem 0 0 0;
+  }
+
+  .review-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--warning);
+  }
+
+  .review-rating i {
+    font-size: 0.9rem;
+  }
+
+  .rating-text {
+    color: var(--text-light);
+    margin-left: 0.5rem;
+  }
+
+  .review-comment {
+    color: var(--text-light);
+    line-height: 1.6;
+  }
+
+  .no-reviews {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 768px) {
+    .movie-hero-content {
+      flex-direction: column;
+      align-items: center;
+      margin-top: -50px;
+    }
+
+    .movie-poster-large {
+      width: 150px;
+      height: 225px;
+    }
+
+    .movie-hero-info h1 {
+      font-size: 1.8rem;
+    }
+
+    .action-buttons {
+      justify-content: center;
+    }
+
+    .rating-summary {
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .review-header {
+      flex-direction: column;
+    }
+  }
+</style>
+{% endblock %}

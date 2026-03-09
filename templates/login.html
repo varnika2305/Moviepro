@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Movie Magic{% endblock %}
+
+{% block content %}
+<div class="login-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <i class="fas fa-sign-in-alt"></i>
+      <h1>Welcome Back</h1>
+      <p>Login to your Movie Magic account</p>
+    </div>
+
+    <form method="POST">
+      <div class="form-group">
+        <label for="email"><i class="fas fa-envelope"></i> Email</label>
+        <input 
+          type="email" 
+          id="email"
+          name="email" 
+          placeholder="Enter your email address" 
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password"><i class="fas fa-lock"></i> Password</label>
+        <input 
+          type="password" 
+          id="password"
+          name="password" 
+          placeholder="Enter your password" 
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-sign-in-alt"></i> Login
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <p>Don't have an account? <a href="{{ url_for('signup') }}">Sign up here</a></p>
+      <p class="forgot-password"><a href="#">Forgot your password?</a></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+    padding: 2rem;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 450px;
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(131, 56, 236, 0.1));
+    border: 2px solid rgba(0, 212, 255, 0.3);
+    border-radius: 20px;
+    padding: 3rem 2rem;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 15px 40px rgba(0, 212, 255, 0.2);
+  }
+
+  .auth-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .auth-header i {
+    font-size: 3rem;
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+  }
+
+  .auth-header h1 {
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .auth-header p {
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-group label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+    color: var(--primary-color);
+    font-weight: 600;
+  }
+
+  button[type="submit"] {
+    width: 100%;
+    padding: 0.9rem;
+    margin-top: 1rem;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .auth-footer {
+    text-align: center;
+    margin-top: 2rem;
+    border-top: 1px solid rgba(0, 212, 255, 0.2);
+    padding-top: 1.5rem;
+  }
+
+  .auth-footer p {
+    margin-bottom: 0.7rem;
+    color: var(--text-light);
+  }
+
+  .auth-footer a {
+    color: var(--primary-color);
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .auth-footer a:hover {
+    color: var(--secondary-color);
+  }
+
+  .forgot-password {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+  }
+</style>
+{% endblock %}

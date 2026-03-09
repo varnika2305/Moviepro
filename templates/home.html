@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Movie Magic{% endblock %}
+
+{% block content %}
+<div class="home-page">
+  {% if session.get('user') %}
+    <!-- Welcome Section -->
+    <div class="welcome-section">
+      <h1>Welcome back, <span class="user-name-highlight">{{ session.get('name', 'User') }}</span>! 🎬</h1>
+      <p>Ready to book your next movie experience?</p>
+      <a href="{{ url_for('movies') }}" class="btn btn-primary btn-lg">
+        <i class="fas fa-film"></i> Browse Movies
+      </a>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="quick-stats">
+      <div class="stat-box">
+        <i class="fas fa-ticket-alt"></i>
+        <h3>Book Tickets</h3>
+        <p>Select from 6+ movies</p>
+      </div>
+      <div class="stat-box">
+        <i class="fas fa-map-marker-alt"></i>
+        <h3>Multi-City</h3>
+        <p>Available in 10+ cities</p>
+      </div>
+      <div class="stat-box">
+        <i class="fas fa-star"></i>
+        <h3>Top Rated</h3>
+        <p>Watch the best movies</p>
+      </div>
+    </div>
+
+    <!-- Recent Movies -->
+    <div class="recent-section">
+      <h2>🎥 Featured Movies</h2>
+      <div class="featured-grid">
+        {% for movie in movies[:3] %}
+          <div class="featured-card">
+            <div class="featured-poster">
+              <img src="{{ movie.image }}" alt="{{ movie.title }}" onerror="this.src='https://via.placeholder.com/200x300?text=No+Image'">
+            </div>
+            <h3>{{ movie.title }}</h3>
+            <p>⭐ {{ movie.rating }} | {{ movie.year }}</p>
+            <a href="{{ url_for('booking_page', movie_title=movie.title) }}" class="btn btn-small">Book Now</a>
+          </div>
+        {% endfor %}
+      </div>
+      <div style="text-align: center; margin-top: 2rem;">
+        <a href="{{ url_for('movies') }}" class="btn btn-outlined">View All Movies →</a>
+      </div>
+    </div>
+  {% else %}
+    <!-- Landing Page -->
+    <div class="hero-landing">
+      <div class="hero-content">
+        <h1>🎬 Movie Magic</h1>
+        <p class="tagline">Your Gateway to Cinematic Experiences</p>
+        <p class="description">Book movies, reserve seats, and enjoy unforgettable moments at your favorite theaters</p>
+        <div class="hero-buttons">
+          <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">Sign In</a>
+          <a href="{{ url_for('signup') }}" class="btn btn-secondary btn-lg">Create Account</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="features-section">
+      <h2>Why Choose Movie Magic?</h2>
+      <div class="features-grid">
+        <div class="feature">
+          <div class="feature-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <h3>Easy Booking</h3>
+          <p>Book your favorite movies in just a few clicks</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <i class="fas fa-map-marked-alt"></i>
+          </div>
+          <h3>Multi-City</h3>
+          <p>Available across major cities nationwide</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <i class="fas fa-lock"></i>
+          </div>
+          <h3>Secure Payments</h3>
+          <p>Safe and encrypted transactions</p>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <i class="fas fa-headset"></i>
+          </div>
+          <h3>24/7 Support</h3>
+          <p>Customer support when you need it</p>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .home-page {
+    padding: 2rem 0;
+  }
+
+  /* Welcome Section */
+  .welcome-section {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(131, 56, 236, 0.15));
+    border-radius: 20px;
+    border: 2px solid rgba(0, 212, 255, 0.2);
+    margin-bottom: 3rem;
+  }
+
+  .welcome-section h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .user-name-highlight {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .welcome-section p {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .btn-lg {
+    padding: 1rem 2rem;
+    font-size: 1.05rem;
+  }
+
+  /* Quick Stats */
+  .quick-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .stat-box {
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+
+  .stat-box:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 212, 255, 0.2);
+  }
+
+  .stat-box i {
+    font-size: 2.5rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .stat-box h3 {
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-box p {
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  /* Recent / Featured Section */
+  .recent-section h2,
+  .features-section h2 {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .featured-card {
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .featured-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--primary-color);
+    box-shadow: 0 12px 30px rgba(0, 212, 255, 0.3);
+  }
+
+  .featured-poster {
+    width: 100%;
+    height: 250px;
+    overflow: hidden;
+    background: var(--dark-bg);
+  }
+
+  .featured-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+
+  .featured-card:hover .featured-poster img {
+    transform: scale(1.1);
+  }
+
+  .featured-card h3,
+  .featured-card p {
+    padding: 0.5rem 1rem;
+  }
+
+  .featured-card h3 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .featured-card p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0.5rem 1rem;
+  }
+
+  .featured-card .btn {
+    width: calc(100% - 2rem);
+    margin: 0 1rem 1rem 1rem;
+  }
+
+  /* Landing Page */
+  .hero-landing {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(131, 56, 236, 0.1));
+    border-radius: 20px;
+    margin-bottom: 3rem;
+    border: 2px solid rgba(0, 212, 255, 0.2);
+  }
+
+  .hero-content h1 {
+    font-size: 3.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .tagline {
+    font-size: 1.5rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+  }
+
+  .description {
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    max-width: 600px;
+    margin: 0 auto 2rem;
+  }
+
+  .hero-buttons {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .hero-buttons .btn {
+    min-width: 200px;
+  }
+
+  /* Features Section */
+  .features-section {
+    margin-top: 3rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 2rem;
+  }
+
+  .feature {
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 15px;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+
+  .feature:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-8px);
+    box-shadow: 0 12px 30px rgba(0, 212, 255, 0.2);
+  }
+
+  .feature-icon {
+    font-size: 3rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+  }
+
+  .feature h3 {
+    margin-bottom: 0.5rem;
+  }
+
+  .feature p {
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  @media (max-width: 768px) {
+    .welcome-section h1 {
+      font-size: 2rem;
+    }
+
+    .hero-landing {
+      padding: 2.5rem 1rem;
+    }
+
+    .hero-content h1 {
+      font-size: 2.5rem;
+    }
+
+    .tagline {
+      font-size: 1.2rem;
+    }
+
+    .hero-buttons {
+      flex-direction: column;
+    }
+
+    .hero-buttons .btn {
+      width: 100%;
+    }
+
+    .featured-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .features-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}

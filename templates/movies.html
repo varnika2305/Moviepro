@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Movies - Movie Magic{% endblock %}
+
+{% block content %}
+<div class="movies-page">
+  <!-- Hero Section -->
+  <div class="hero-section">
+    <h1>🎬 Discover Cinematic Magic</h1>
+    <p>Book your favorite movies at the best theaters</p>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-container">
+    <input 
+      type="text" 
+      id="search-input"
+      data-search-input
+      class="search-input" 
+      placeholder="🔍 Search movies by title or genre..."
+    >
+    <button type="button" onclick="document.getElementById('search-input').value=''; location.reload();" class="btn-reset">
+      <i class="fas fa-redo"></i> Reset
+    </button>
+  </div>
+
+  <!-- Movies Grid -->
+  <div class="movie-grid">
+    {% if movies %}
+      {% for movie in movies %}
+        <div class="movie-card">
+          <div class="movie-poster">
+            <img 
+              src="{{ movie.image }}" 
+              alt="{{ movie.title }}" 
+              onerror="this.src='https://via.placeholder.com/200x300?text=No+Image'"
+            >
+          </div>
+          
+          <div class="movie-info">
+            <h3 class="movie-title">{{ movie.title }}</h3>
+            
+            <div class="movie-meta">
+              <span class="movie-rating">⭐ {{ movie.rating }}</span>
+              <span class="movie-year">{{ movie.year }}</span>
+            </div>
+
+            <div class="movie-genre">📂 {{ movie.genre }}</div>
+
+            <div class="movie-description">{{ movie.description[:80] }}...</div>
+
+            <div class="movie-details">
+              <span>⏱️ {{ movie.duration }}</span>
+              <span>🎤 {{ movie.language }}</span>
+            </div>
+
+            <a href="{{ url_for('movie_detail', movie_title=movie.title) }}" class="btn-book">
+              📖 View Details
+            </a>
+
+            <a href="{{ url_for('booking_page', movie_title=movie.title) }}" class="btn-book" style="background: linear-gradient(135deg, var(--secondary-color), var(--tertiary-color));">
+              🎫 Book Now
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <i class="fas fa-film"></i>
+        <h2>No movies found</h2>
+        <p>Try adjusting your search filters</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  .movies-page {
+    padding: 2rem 0;
+  }
+
+  .hero-section {
+    text-align: center;
+    margin-bottom: 3rem;
+    padding: 3rem 2rem;
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(131, 56, 236, 0.15));
+    border-radius: 20px;
+    border: 2px solid rgba(0, 212, 255, 0.2);
+  }
+
+  .hero-section h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hero-section p {
+    font-size: 1.1rem;
+    color: var(--text-muted);
+  }
+
+  .search-container {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    justify-content: center;
+  }
+
+  .search-input {
+    max-width: 500px !important;
+    width: 100%;
+    padding: 1rem !important;
+    font-size: 1rem !important;
+  }
+
+  .btn-reset {
+    padding: 0.8rem 1.5rem;
+    background: linear-gradient(135deg, var(--tertiary-color), var(--primary-color));
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-reset:hover {
+    transform: scale(1.05);
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem 2rem;
+  }
+
+  .empty-state i {
+    font-size: 4rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .empty-state h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-state p {
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 768px) {
+    .hero-section h1 {
+      font-size: 2rem;
+    }
+
+    .search-container {
+      flex-direction: column;
+    }
+
+    .search-input {
+      max-width: 100% !important;
+    }
+  }
+</style>
+{% endblock %}

@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Movie Magic{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+  <h1>👤 My Profile</h1>
+
+  <div class="profile-container">
+    <!-- Profile Card -->
+    <div class="profile-card">
+      <div class="profile-avatar">
+        <i class="fas fa-user"></i>
+      </div>
+
+      <div class="profile-info">
+        <h2>{{ user.name }}</h2>
+        <p class="profile-email">{{ user.email }}</p>
+        <p class="profile-joined">
+          Member since 
+          {% if user.get('created_at') %}
+            {{ user.created_at.strftime('%B %Y') }}
+          {% else %}
+            March 2026
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-value">{{ user.bookings_count }}</span>
+          <span class="stat-label">Total Bookings</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">{{ bookings|length }}</span>
+          <span class="stat-label">Recent Bookings</span>
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button class="btn btn-primary" onclick="document.getElementById('editModal').style.display='block'">
+          <i class="fas fa-edit"></i> Edit Profile
+        </button>
+        <a href="{{ url_for('movies') }}" class="btn btn-outlined">
+          <i class="fas fa-ticket-alt"></i> Book Ticket
+        </a>
+      </div>
+    </div>
+
+    <!-- Bookings List -->
+    <div class="bookings-section">
+      <h2>📅 My Bookings</h2>
+
+      {% if bookings %}
+        <div class="bookings-list">
+          {% for booking in bookings %}
+            <div class="booking-item">
+              <div class="booking-header">
+                <div class="booking-movie">
+                  <h3>{{ booking.movie_title }}</h3>
+                  <p class="booking-theater">
+                    <i class="fas fa-map-marker-alt"></i> {{ booking.theater }}, {{ booking.district }}
+                  </p>
+                </div>
+                <span class="booking-status {% if booking.status == 'confirmed' %}status-confirmed{% else %}status-pending{% endif %}">
+                  {{ booking.status|title }}
+                </span>
+              </div>
+
+              <div class="booking-details-grid">
+                <div class="booking-detail">
+                  <span class="detail-label">📅 Booking Date</span>
+                  <span class="detail-value">
+                    {% if booking.get('booking_date') %}
+                      {{ booking.booking_date.strftime('%d %b %Y') }}
+                    {% else %}
+                      N/A
+                    {% endif %}
+                  </span>
+                </div>
+
+                <div class="booking-detail">
+                  <span class="detail-label">🕐 Show Time</span>
+                  <span class="detail-value">{{ booking.show_time }}</span>
+                </div>
+
+                <div class="booking-detail">
+                  <span class="detail-label">💺 Seats</span>
+                  <span class="detail-value">{{ booking.seats }} x {{ booking.seat_type|title }}</span>
+                  {% if booking.seat_numbers %}
+                  <span class="detail-value" style="font-size: 0.85rem; color: var(--primary-color);">
+                    📍 {{ booking.seat_numbers|join(', ') }}
+                  </span>
+                  {% endif %}
+                </div>
+
+                <div class="booking-detail">
+                  <span class="detail-label">💵 Amount</span>
+                  <span class="detail-value amount">₹{{ booking.total_amount }}</span>
+                </div>
+              </div>
+
+              <div class="booking-actions">
+                <a href="{{ url_for('download_ticket', booking_id=booking._id|string) }}" 
+                   class="btn btn-small" download>
+                  <i class="fas fa-download"></i> Download Ticket
+                </a>
+                <button class="btn btn-small btn-secondary" 
+                  onclick="cancelBooking('{{ booking._id }}')">
+                  <i class="fas fa-times"></i> Cancel
+                </button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-bookings">
+          <i class="fas fa-ticket-alt"></i>
+          <h3>No bookings yet</h3>
+          <p>Start by browsing our collection of movies and book your first ticket!</p>
+          <a href="{{ url_for('movies') }}" class="btn btn-primary">
+            <i class="fas fa-film"></i> Browse Movies
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Payment History Section -->
+    <div class="bookings-section">
+      <h2>💳 Payment History</h2>
+
+      {% if payments %}
+        <div class="payments-list">
+          {% for payment in payments %}
+            <div class="payment-item">
+              <div class="payment-header">
+                <div class="payment-info">
+                  <h4>Transaction #{{ payment.transaction_id[-8:] }}</h4>
+                  <p class="payment-method">
+                    <i class="fas fa-credit-card"></i> 
+                    {{ payment.payment_method|replace('_', ' ')|title }}
+                  </p>
+                </div>
+                <div class="payment-amount-section">
+                  <span class="payment-status-badge {% if payment.status == 'completed' %}status-success{% else %}status-pending{% endif %}">
+                    {{ payment.status|title }}
+                  </span>
+                  <span class="payment-amount">₹{{ payment.amount }}</span>
+                </div>
+              </div>
+
+              <div class="payment-details-grid">
+                <div class="payment-detail">
+                  <span class="detail-label">📅 Date</span>
+                  <span class="detail-value">{{ payment.payment_date.strftime('%d %b %Y') }}</span>
+                </div>
+
+                <div class="payment-detail">
+                  <span class="detail-label">⏰ Time</span>
+                  <span class="detail-value">{{ payment.payment_date.strftime('%I:%M %p') }}</span>
+                </div>
+
+                <div class="payment-detail">
+                  <span class="detail-label">📋 Booking</span>
+                  <span class="detail-value txn-id">{{ payment.booking_id[-8:] }}</span>
+                </div>
+
+                <div class="payment-detail">
+                  <span class="detail-label">🆔 TXN ID</span>
+                  <span class="detail-value txn-id">{{ payment.transaction_id[-8:] }}</span>
+                </div>
+              </div>
+
+              <div class="payment-actions">
+                <button class="btn btn-small" 
+                  onclick="downloadReceipt('{{ payment._id }}', '{{ payment.transaction_id }}')">
+                  <i class="fas fa-receipt"></i> Receipt
+                </button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-payments">
+          <i class="fas fa-wallet"></i>
+          <h3>No payments yet</h3>
+          <p>Your payment history will appear here after you complete a booking.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div id="editModal" class="modal">
+  <div class="modal-content">
+    <span class="close-modal" onclick="document.getElementById('editModal').style.display='none'">&times;</span>
+    <h2>Edit Profile</h2>
+    <form>
+      <div class="form-group">
+        <label for="edit-name">Full Name</label>
+        <input type="text" id="edit-name" value="{{ user.name }}" required>
+      </div>
+      <div class="form-group">
+        <label for="edit-email">Email</label>
+        <input type="email" id="edit-email" value="{{ user.email }}" readonly>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+{#
+  .profile-page h1 {
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  .profile-container {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 2rem;
+  }
+
+  .profile-card {
+    background: var(--glass-bg);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 15px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    height: fit-content;
+    position: sticky;
+    top: 100px;
+  }
+
+  .profile-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 3rem;
+    color: var(--dark-bg);
+    box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
+  }
+
+  .profile-info h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .profile-email {
+    color: var(--primary-color);
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+
+  .profile-joined {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .stat {
+    background: rgba(0, 212, 255, 0.1);
+    padding: 1.2rem;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 212, 255, 0.2);
+  }
+
+  .stat-value {
+    display: block;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 0.3rem;
+  }
+
+  .stat-label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .profile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-top: 1.5rem;
+  }
+
+  .profile-actions .btn {
+    width: 100%;
+  }
+
+  .bookings-section h2 {
+    margin-bottom: 1.5rem;
+  }
+
+  .bookings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .booking-item {
+    background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(131, 56, 236, 0.1));
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+  }
+
+  .booking-item:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0, 212, 255, 0.2);
+  }
+
+  .booking-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+  }
+
+  .booking-movie h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.3rem;
+  }
+
+  .booking-theater {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  .booking-status {
+    display: inline-block;
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--success), var(--primary-color));
+    color: var(--dark-bg);
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  .booking-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .booking-detail {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 0.8rem;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .detail-label {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .detail-value {
+    display: block;
+    color: var(--text-light);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .detail-value.amount {
+    color: var(--success);
+    font-size: 1.2rem;
+  }
+
+  .booking-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-small {
+    padding: 0.6rem 1.2rem;
+    font-size: 0.9rem;
+  }
+
+  .empty-bookings {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: var(--glass-bg);
+    border: 2px dashed rgba(0, 212, 255, 0.2);
+    border-radius: 15px;
+  }
+
+  .empty-bookings i {
+    font-size: 3rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+    display: block;
+  }
+
+  .empty-bookings h3 {
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-bookings p {
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  /* Modal Styles */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    animation: fadeIn 0.3s ease;
+  }
+
+  .modal-content {
+    background: var(--card-bg);
+    margin: 5% auto;
+    padding: 2rem;
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    border-radius: 15px;
+    width: 90%;
+    max-width: 500px;
+    backdrop-filter: blur(10px);
+  }
+
+  .close-modal {
+    color: var(--text-light);
+    float: right;
+    font-size: 2rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+
+  .close-modal:hover {
+    color: var(--primary-color);
+  }
+
+  .modal-content h2 {
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-content form {
+    max-width: 100%;
+  }
+
+  @media (max-width: 768px) {
+    .profile-container {
+      grid-template-columns: 1fr;
+    }
+
+    .profile-card {
+      position: static;
+    }
+
+    .booking-details-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .booking-header {
+      flex-direction: column;
+    }
+  }
+#}
+
+<script>
+  function downloadTicket(bookingId, movieTitle) {
+    alert(`Downloading e-ticket for ${movieTitle}...\n\nBooking ID: ${bookingId}`);
+    // Future: Implement PDF generation for tickets
+    console.log('Download ticket:', bookingId, movieTitle);
+  }
+
+  function cancelBooking(bookingId) {
+    if (confirm('Are you sure you want to cancel this booking?\n\nNote: Refunds will be processed according to our cancellation policy.')) {
+      // Future: Implement booking cancellation API
+      alert('Booking cancellation request submitted.\n\nYou will receive a confirmation email shortly.');
+      console.log('Cancel booking:', bookingId);
+    }
+  }
+
+  function downloadReceipt(paymentId, transactionId) {
+    alert(`Downloading payment receipt...\n\nTransaction ID: ${transactionId}`);
+    // Future: Implement PDF receipt generation
+    console.log('Download receipt:', paymentId, transactionId);
+  }
+
+  // Close modal when clicking outside
+  window.onclick = function(event) {
+    const modal = document.getElementById("editModal");
+    if (event.target == modal) {
+      modal.style.display = "none";
+    }
+  }
+</script>
+{% endblock %}
